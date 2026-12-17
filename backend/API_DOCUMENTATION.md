@@ -1,9 +1,14 @@
 ﻿# WikiSource Verifier API Documentation
 
 ## Base URL
-```
+
+Local development:
+
 http://localhost:5000/api
-```
+
+Live API:
+
+https://sourcewiki.toolforge.org/api
 
 ## Global Endpoints (Root Level)
 
