@@ -16,6 +16,7 @@ import {
   PublicDirectory,
   UserProfile,
   CountryPage,
+  ReportsPage,
   NotFound,
 } from "./pages";
 import { Toaster } from './components/ui/sonner';
@@ -70,8 +71,15 @@ function AppContent() {
                     <AdminDashboard />
                   </ProtectedRoute>
                 } 
-              />
-
+                 />
+                  <Route
+              path="/reports"
+              element={
+                <ProtectedRoute requiredRoles={['admin', 'verifier']}>
+                  <ReportsPage />
+                </ProtectedRoute>
+              }
+            />  
               {/* 404 */}
               <Route path="*" element={<NotFound />} />
             </Routes>
