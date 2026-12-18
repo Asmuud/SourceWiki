@@ -48,7 +48,9 @@ class ReportsController {
   static async getOverviewReport(req, res, next) {
     try {
       const { startDate, endDate } = dateRange(req.query);
-      const country = req.query.country;
+     const country = req.user.role === 'verifier'
+  ? req.user.country
+  : req.query.country;
 
       const submissionWhere = { createdAt: { [Op.between]: [startDate, endDate] } };
       const userWhere = { createdAt: { [Op.between]: [startDate, endDate] } };
@@ -57,36 +59,37 @@ class ReportsController {
         userWhere.country = country;
       }
 
-      const [
-        counts,
-        newUsers,
-        byCountry,
-        submissionsByCategory,
-        contributorRows,
-        reviewed
-      ] = await Promise.all([
-        statusCounts(submissionWhere),
-        User.count({ where: userWhere }),
-        Submission.findAll({
-          where: submissionWhere,
-          attributes: ['country', [fn('COUNT', col('id')), 'submissions'], countWhen('status', 'approved')],
-          group: ['country'],
-          raw: true
-        }),
-        countBy(Submission, 'category', { where: submissionWhere, order: false }),
-        Submission.findAll({
-          where: submissionWhere,
-          attributes: ['submitter', [fn('COUNT', col('id')), 'submissions'], countWhen('status', 'approved')],
-          group: ['submitter'],
-          raw: true
-        }),
-        Submission.findAll({
-          where: { ...submissionWhere, status: ['approved', 'rejected'], verifiedAt: { [Op.ne]: null } },
-          attributes: ['status', 'createdAt', 'verifiedAt'],
-          raw: true
-        })
-      ]);
-
+     const [
+  counts,
+  newUsers,
+  byCountry,
+  submissionsByCategory,
+  contributorRows,
+  reviewed,
+  timelineData
+] = await Promise.all([
+  statusCounts(submissionWhere),
+  User.count({ where: userWhere }),
+  Submission.findAll({
+    where: submissionWhere,
+    attributes: ['country', [fn('COUNT', col('id')), 'submissions'], countWhen('status', 'approved')],
+    group: ['country'],
+    raw: true
+  }),
+  countBy(Submission, 'category', { where: submissionWhere, order: false }),
+  Submission.findAll({
+    where: submissionWhere,
+    attributes: ['submitter', [fn('COUNT', col('id')), 'submissions'], countWhen('status', 'approved')],
+    group: ['submitter'],
+    raw: true
+  }),
+  Submission.findAll({
+    where: { ...submissionWhere, status: ['approved', 'rejected'], verifiedAt: { [Op.ne]: null } },
+    attributes: ['status', 'createdAt', 'verifiedAt'],
+    raw: true
+  }),
+  timeline(submissionWhere)
+]);
       const bySubmissionsDesc = (a, b) => b.submissions - a.submissions;
 
       const topCountries = byCountry
@@ -131,6 +134,7 @@ class ReportsController {
         },
         breakdown: {
           byCategory: submissionsByCategory,
+          timeline: timelineData,
           byCountry: topCountries,
           topContributors,
           verificationSpeed: speed
@@ -152,7 +156,16 @@ class ReportsController {
       if (!countryCode) {
         return next(new AppError('Country code is required', 400, ErrorCodes.INVALID_INPUT));
       }
-
+if (
+  req.user.role === 'verifier' &&
+  countryCode !== req.user.country?.toUpperCase()
+) {
+  return next(new AppError(
+    'You are not authorized to view reports for this country',
+    403,
+    ErrorCodes.UNAUTHORIZED_ACCESS
+  ));
+}
       const where = {
         country: countryCode,
         createdAt: { [Op.between]: [startDate, endDate] }
@@ -210,7 +223,16 @@ class ReportsController {
       if (!user) {
         return next(new AppError('User not found', 404, ErrorCodes.RESOURCE_NOT_FOUND));
       }
-
+if (
+  req.user.role === 'verifier' &&
+  user.country?.toUpperCase() !== req.user.country?.toUpperCase()
+) {
+  return next(new AppError(
+    'You are not authorized to view reports for this user',
+    403,
+    ErrorCodes.UNAUTHORIZED_ACCESS
+  ));
+}
       const where = {
         submitter: user.id,
         createdAt: { [Op.between]: [startDate, endDate] }

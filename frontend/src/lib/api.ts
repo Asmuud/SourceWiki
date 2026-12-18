@@ -287,5 +287,52 @@ export const userApi = {
 
   activate: (id: string) => api.put(`/users/${id}/activate`),
 };
+// Reports API
+export const reportsApi = {
+  getOverview: (params?: {
+    startDate?: string;
+    endDate?: string;
+    country?: string;
+  }) => {
+    const query = new URLSearchParams();
 
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined) query.append(key, value);
+      });
+    }
+
+    return api.get(`/reports/overview?${query.toString()}`);
+  },
+
+  getCountry: (country: string, params?: {
+    startDate?: string;
+    endDate?: string;
+  }) => {
+    const query = new URLSearchParams();
+
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined) query.append(key, value);
+      });
+    }
+
+    return api.get(`/reports/country/${encodeURIComponent(country)}?${query.toString()}`);
+  },
+
+  getUser: (userId: string, params?: {
+    startDate?: string;
+    endDate?: string;
+  }) => {
+    const query = new URLSearchParams();
+
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined) query.append(key, value);
+      });
+    }
+
+    return api.get(`/reports/user/${encodeURIComponent(userId)}?${query.toString()}`);
+  },
+};
 export default api;
