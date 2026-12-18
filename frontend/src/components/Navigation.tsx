@@ -1,3 +1,4 @@
+
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -8,6 +9,8 @@ import {
   Award,
   Shield,
   LogIn,
+  BarChart3,
+  Menu,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
@@ -21,17 +24,8 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Badge } from "./ui/badge";
-import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 import { ThemeToggle } from "./ThemeToggle";
-
-
-const countries = [
-  { name: 'Ghana', slug: 'ghana' },
-  { name: 'Nigeria', slug: 'nigeria' },
-  { name: 'Kenya', slug: 'kenya' },
-];
-
 
 export const Navigation: React.FC = () => {
   const { user, logout } = useAuth();
@@ -40,6 +34,8 @@ export const Navigation: React.FC = () => {
   const [open, setOpen] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
+  const isAdminOrVerifier =
+    user?.role === "admin" || user?.role === "verifier";
 
   return (
     <nav className="border-b bg-card">
@@ -80,15 +76,26 @@ export const Navigation: React.FC = () => {
                     <span>Submit</span>
                   </Button>
 
-                  {(user.role === "admin" || user.role === "verifier") && (
-                    <Button
-                      variant={isActive("/admin") ? "default" : "ghost"}
-                      onClick={() => navigate("/admin")}
-                      className="flex items-center space-x-2"
-                    >
-                      <Shield className="h-4 w-4" aria-hidden="true" />
-                      <span>Admin</span>
-                    </Button>
+                  {isAdminOrVerifier && (
+                    <>
+                      <Button
+                        variant={isActive("/admin") ? "default" : "ghost"}
+                        onClick={() => navigate("/admin")}
+                        className="flex items-center space-x-2"
+                      >
+                        <Shield className="h-4 w-4" aria-hidden="true" />
+                        <span>Admin</span>
+                      </Button>
+
+                      <Button
+                        variant={isActive("/reports") ? "default" : "ghost"}
+                        onClick={() => navigate("/reports")}
+                        className="flex items-center space-x-2"
+                      >
+                        <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                        <span>Reports</span>
+                      </Button>
+                    </>
                   )}
                 </>
               )}
@@ -138,18 +145,32 @@ export const Navigation: React.FC = () => {
                         Submit
                       </Button>
 
-                      {(user.role === "admin" || user.role === "verifier") && (
-                        <Button
-                          variant={isActive("/admin") ? "default" : "ghost"}
-                          className="justify-start h-12"
-                          onClick={() => {
-                            navigate("/admin");
-                            setOpen(false);
-                          }}
-                        >
-                          <Shield className="mr-2 h-5 w-5" aria-hidden="true" />
-                          Admin
-                        </Button>
+                      {isAdminOrVerifier && (
+                        <>
+                          <Button
+                            variant={isActive("/admin") ? "default" : "ghost"}
+                            className="justify-start h-12"
+                            onClick={() => {
+                              navigate("/admin");
+                              setOpen(false);
+                            }}
+                          >
+                            <Shield className="mr-2 h-5 w-5" aria-hidden="true" />
+                            Admin
+                          </Button>
+
+                          <Button
+                            variant={isActive("/reports") ? "default" : "ghost"}
+                            className="justify-start h-12"
+                            onClick={() => {
+                              navigate("/reports");
+                              setOpen(false);
+                            }}
+                          >
+                            <BarChart3 className="mr-2 h-5 w-5" aria-hidden="true" />
+                            Reports
+                          </Button>
+                        </>
                       )}
                     </>
                   )}
@@ -160,6 +181,7 @@ export const Navigation: React.FC = () => {
 
           <div className="flex items-center space-x-4">
             <ThemeToggle />
+
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -174,6 +196,7 @@ export const Navigation: React.FC = () => {
                     </Badge>
                   </Button>
                 </DropdownMenuTrigger>
+
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>
                     <div className="flex flex-col space-y-1">
@@ -183,16 +206,21 @@ export const Navigation: React.FC = () => {
                       </span>
                     </div>
                   </DropdownMenuLabel>
+
                   <DropdownMenuSeparator />
+
                   <DropdownMenuItem onClick={() => navigate("/profile")}>
                     <User className="h-4 w-4 mr-2" aria-hidden="true" />
                     Profile
                   </DropdownMenuItem>
+
                   <DropdownMenuItem onClick={() => navigate("/profile")}>
                     <Award className="h-4 w-4 mr-2" aria-hidden="true" />
                     Badges ({user.badges.length})
                   </DropdownMenuItem>
+
                   <DropdownMenuSeparator />
+
                   <DropdownMenuItem onClick={logout}>
                     <LogOut className="h-4 w-4 mr-2" aria-hidden="true" />
                     Logout
